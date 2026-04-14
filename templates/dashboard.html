@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>
+        <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+    </h1>
+    <div>
+        <span class="badge bg-primary p-3">
+            <i class="fas fa-user me-2"></i>Welcome, {{ session.full_name }}
+        </span>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <div class="card bg-primary text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-uppercase mb-2">Total Students</h6>
+                        <h2 class="mb-0">{{ student_count }}</h2>
+                    </div>
+                    <i class="fas fa-users fa-3x opacity-50"></i>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent border-0">
+                <a href="{{ url_for('list_students') }}" class="text-white text-decoration-none">
+                    View all <i class="fas fa-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-3">
+        <div class="card bg-success text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-uppercase mb-2">Today's Attendance</h6>
+                        <h2 class="mb-0">{{ today_count }}</h2>
+                    </div>
+                    <i class="fas fa-calendar-check fa-3x opacity-50"></i>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent border-0">
+                <a href="{{ url_for('view_reports') }}?date={{ current_time.strftime('%Y-%m-%d') }}"
+                   class="text-white text-decoration-none">
+                    View today <i class="fas fa-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-3">
+        <div class="card bg-info text-white h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-uppercase mb-2">Quick Actions</h6>
+                        <p class="mb-0">Take attendance now</p>
+                    </div>
+                    <i class="fas fa-camera fa-3x opacity-50"></i>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent border-0">
+                <a href="{{ url_for('take_attendance') }}" class="text-white text-decoration-none">
+                    Start <i class="fas fa-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Attendance -->
+<div class="card shadow mb-4">
+    <div class="card-header bg-white py-3">
+        <h5 class="mb-0">
+            <i class="fas fa-history me-2"></i>Recent Attendance Records
+        </h5>
+    </div>
+    <div class="card-body">
+        {% if recent_attendance %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Student ID</th>
+                        <th>Student Name</th>
+                        <th>Class</th>
+                        <th>Timestamp</th>
+                        <th>Confidence</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in recent_attendance %}
+                    <tr>
+                        <td><code>{{ record[1] }}</code></td>
+                        <td>{{ record[2] }}</td>
+                        <td>{{ record[3] }}</td>
+                        <td>{{ record[4] }}</td>
+                        <td>
+                            {% if record[6] %}
+                                <span class="badge bg-{{ 'success' if record[6] > 80 else 'warning' }}">
+                                    {{ "%.1f"|format(record[6]) }}%
+                                </span>
+                            {% else %}
+                                <span class="badge bg-secondary">N/A</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4">
+            <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+            <p class="text-muted">No attendance records found</p>
+            <a href="{{ url_for('take_attendance') }}" class="btn btn-primary">
+                <i class="fas fa-camera me-2"></i>Take Attendance Now
+            </a>
+        </div>
+        {% endif %}
+    </div>
+    <div class="card-footer bg-white">
+        <a href="{{ url_for('view_reports') }}" class="btn btn-outline-primary btn-sm">
+            View All Reports <i class="fas fa-arrow-right ms-1"></i>
+        </a>
+    </div>
+</div>
+
+<!-- Quick Links -->
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">
+                    <i class="fas fa-user-plus me-2 text-primary"></i>Register New Student
+                </h5>
+                <p class="card-text">Add a new student to the database with their face samples.</p>
+                <a href="{{ url_for('register_student') }}" class="btn btn-outline-primary">
+                    Register Student <i class="fas fa-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 mb-3">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">
+                    <i class="fas fa-file-export me-2 text-success"></i>Export Reports
+                </h5>
+                <p class="card-text">Download attendance reports in Excel or PDF format.</p>
+                <a href="{{ url_for('view_reports') }}" class="btn btn-outline-success">
+                    Export Now <i class="fas fa-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Add current date for template
+    document.addEventListener('DOMContentLoaded', function() {
+        // This is just for display, the actual date filter uses server-side
+    });
+</script>
+{% endblock %}

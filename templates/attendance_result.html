@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance Results{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h1 class="mb-4">
+            <i class="fas fa-check-circle text-success me-2"></i>Attendance Results
+        </h1>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Results Summary -->
+    <div class="col-md-4 mb-4">
+        <div class="card bg-success text-white h-100">
+            <div class="card-body text-center">
+                <h1 class="display-1">{{ marked_count }}</h1>
+                <h5>Students Marked Present</h5>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="card bg-info text-white h-100">
+            <div class="card-body text-center">
+                <h1 class="display-1">{{ identified|length }}</h1>
+                <h5>Faces Detected</h5>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="card bg-warning text-white h-100">
+            <div class="card-body text-center">
+                <h1 class="display-1">{{ identified|length - marked_count }}</h1>
+                <h5>Already Marked Today</h5>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Processed Image -->
+    <div class="col-md-6 mb-4">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-image me-2"></i>Processed Screenshot
+                </h5>
+            </div>
+            <div class="card-body text-center">
+                <img src="{{ url_for('static', filename='uploads/' + image_path.split('/')[-1]) }}" 
+                     class="img-fluid rounded" alt="Processed Screenshot">
+                <p class="text-muted mt-2">
+                    <i class="fas fa-info-circle me-1"></i>
+                    Green boxes show identified students
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Identified Students List -->
+    <div class="col-md-6 mb-4">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-list me-2"></i>Identified Students
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if identified %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Student ID</th>
+                                <th>Name</th>
+                                <th>Confidence</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for student in identified %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td><code>{{ student.student_id }}</code></td>
+                                <td>{{ student.name }}</td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if student.confidence > 80 else 'warning' }}">
+                                        {{ "%.1f"|format(student.confidence) }}%
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if student.student_id in marked_ids %}
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-check me-1"></i>Marked
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">
+                                        <i class="fas fa-clock me-1"></i>Already Present
+                                    </span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-user-slash fa-3x text-muted mb-3"></i>
+                    <p class="text-muted">No students identified in this screenshot</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Action Buttons -->
+<div class="row mt-3">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <a href="{{ url_for('take_attendance') }}" class="btn btn-primary">
+                        <i class="fas fa-camera me-2"></i>Take Another Attendance
+                    </a>
+                    <div>
+                        <a href="{{ url_for('view_reports') }}" class="btn btn-info text-white">
+                            <i class="fas fa-chart-bar me-2"></i>View Reports
+                        </a>
+                        <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+                            <i class="fas fa-tachometer-alt me-2"></i>Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// You can add any additional JavaScript here if needed
+</script>
+{% endblock %}

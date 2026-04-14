@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+
+{% block title %}Attendance Reports{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>
+        <i class="fas fa-chart-bar me-2"></i>Attendance Reports
+    </h1>
+    <div>
+        <button class="btn btn-success me-2" onclick="exportExcel()">
+            <i class="fas fa-file-excel me-2"></i>Export Excel
+        </button>
+        <button class="btn btn-danger" onclick="exportPDF()">
+            <i class="fas fa-file-pdf me-2"></i>Export PDF
+        </button>
+    </div>
+</div>
+
+<!-- Date Filter Card -->
+<div class="card shadow mb-4">
+    <div class="card-header bg-white">
+        <h5 class="mb-0">
+            <i class="fas fa-filter me-2"></i>Filter Reports
+        </h5>
+    </div>
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('view_reports') }}" id="filterForm">
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label for="date" class="form-label">Specific Date</label>
+                    <input type="date" class="form-control" id="date" name="date" value="{{ date or '' }}">
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label for="start_date" class="form-label">Start Date</label>
+                    <input type="date" class="form-control" id="start_date" name="start_date" value="{{ start_date or '' }}">
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label for="end_date" class="form-label">End Date</label>
+                    <input type="date" class="form-control" id="end_date" name="end_date" value="{{ end_date or '' }}">
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-search me-2"></i>Apply Filter
+                    </button>
+                    <a href="{{ url_for('view_reports') }}" class="btn btn-secondary">
+                        <i class="fas fa-undo me-2"></i>Clear Filter
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <h6 class="text-uppercase">Total Records</h6>
+                <h2 class="mb-0">{{ summary.total_records }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <h6 class="text-uppercase">Unique Students</h6>
+                <h2 class="mb-0">{{ summary.unique_students }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <h6 class="text-uppercase">Avg Confidence</h6>
+                <h2 class="mb-0">{{ "%.1f"|format(summary.average_confidence) }}%</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <h6 class="text-uppercase">Date Range</h6>
+                <p class="mb-0 small">{{ summary.date_range }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Attendance Records Table -->
+<div class="card shadow">
+    <div class="card-header bg-white">
+        <div class="row">
+            <div class="col-md-6">
+                <h5 class="mb-0">Attendance Records</h5>
+            </div>
+            <div class="col-md-6">
+                <input type="text" class="form-control" id="searchInput" 
+                       placeholder="Search records..." onkeyup="searchRecords()">
+            </div>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if records %}
+        <div class="table-responsive">
+            <table class="table table-hover" id="recordsTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Student ID</th>
+                        <th>Student Name</th>
+                        <th>Class</th>
+                        <th>Timestamp</th>
+                        <th>Confidence</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in records %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td><code>{{ record[1] }}</code></td>
+                        <td>{{ record[2] }}</td>
+                        <td>{{ record[3] }}</td>
+                        <td>{{ record[4] }}</td>
+                        <td>
+                            {% if record[6] %}
+                                <span class="badge bg-{{ 'success' if record[6] > 80 else 'warning' }}">
+                                    {{ "%.1f"|format(record[6]) }}%
+                                </span>
+                            {% else %}
+                                <span class="badge bg-secondary">N/A</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if record[7] %}
+                            <button class="btn btn-sm btn-info text-white" 
+                                    onclick="viewScreenshot('{{ record[7] }}')"
+                                    title="View Screenshot">
+                                <i class="fas fa-image"></i>
+                            </button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-calendar-times fa-4x text-muted mb-3"></i>
+            <h5>No Records Found</h5>
+            <p class="text-muted">No attendance records match your criteria.</p>
+            <a href="{{ url_for('take_attendance') }}" class="btn btn-primary">
+                <i class="fas fa-camera me-2"></i>Take Attendance
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Screenshot Modal -->
+<div class="modal fade" id="screenshotModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-camera me-2"></i>Attendance Screenshot
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <img src="" id="screenshotImage" class="img-fluid rounded" alt="Screenshot">
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function searchRecords() {
+    const input = document.getElementById('searchInput');
+    const filter = input.value.toUpperCase();
+    const table = document.getElementById('recordsTable');
+    const tr = table.getElementsByTagName('tr');
+    
+    for (let i = 1; i < tr.length; i++) {
+        const tdId = tr[i].getElementsByTagName('td')[1];
+        const tdName = tr[i].getElementsByTagName('td')[2];
+        const tdClass = tr[i].getElementsByTagName('td')[3];
+        
+        if (tdId || tdName || tdClass) {
+            const idValue = tdId.textContent || tdId.innerText;
+            const nameValue = tdName.textContent || tdName.innerText;
+            const classValue = tdClass.textContent || tdClass.innerText;
+            
+            if (idValue.toUpperCase().indexOf(filter) > -1 || 
+                nameValue.toUpperCase().indexOf(filter) > -1 ||
+                classValue.toUpperCase().indexOf(filter) > -1) {
+                tr[i].style.display = '';
+            } else {
+                tr[i].style.display = 'none';
+            }
+        }
+    }
+}
+
+function viewScreenshot(path) {
+    const modal = new bootstrap.Modal(document.getElementById('screenshotModal'));
+    const img = document.getElementById('screenshotImage');
+    
+    // Get just the filename (last part after any slash or backslash)
+    const filename = path.split(/[\\/]/).pop();
+    
+    // Set the image source
+    img.src = '/static/uploads/' + filename;
+    
+    console.log('Loading screenshot:', img.src);
+    
+    modal.show();
+}
+
+function exportExcel() {
+    // Get current filter parameters
+    const urlParams = new URLSearchParams(window.location.search);
+    window.location.href = "{{ url_for('export_excel') }}?" + urlParams.toString();
+}
+
+function exportPDF() {
+    // Get current filter parameters
+    const urlParams = new URLSearchParams(window.location.search);
+    window.location.href = "{{ url_for('export_pdf') }}?" + urlParams.toString();
+}
+
+// Date filter validation
+document.getElementById('filterForm').addEventListener('submit', function(e) {
+    const date = document.getElementById('date').value;
+    const startDate = document.getElementById('start_date').value;
+    const endDate = document.getElementById('end_date').value;
+    
+    if (date && (startDate || endDate)) {
+        e.preventDefault();
+        alert('Please use either specific date OR date range, not both');
+    }
+    
+    if (startDate && endDate && startDate > endDate) {
+        e.preventDefault();
+        alert('Start date cannot be after end date');
+    }
+});
+</script>
+{% endblock %}

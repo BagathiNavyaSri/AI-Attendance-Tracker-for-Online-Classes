@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block title %}Register Student{% endblock %}
+
+{% block extra_css %}
+<style>
+    .preview-image {
+        width: 100%;
+        height: 150px;
+        object-fit: cover;
+        border-radius: 8px;
+        border: 2px solid #dee2e6;
+    }
+    .upload-box {
+        border: 2px dashed #dee2e6;
+        border-radius: 8px;
+        padding: 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    .upload-box:hover {
+        border-color: #0d6efd;
+        background-color: #f8f9fa;
+    }
+    .upload-box i {
+        font-size: 48px;
+        color: #6c757d;
+    }
+    .alert-permanent {
+        transition: none !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-user-plus me-2"></i>Register New Student
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="POST" enctype="multipart/form-data" id="registrationForm">
+                    <!-- Student Details -->
+                    <div class="row mb-4">
+                        <div class="col-md-12">
+                            <h5 class="border-bottom pb-2">Student Information</h5>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="student_id" class="form-label">
+                                <i class="fas fa-id-card me-2"></i>Student ID <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" id="student_id" name="student_id" 
+                                   required placeholder="e.g., STU001">
+                            <div class="form-text">Unique identifier for the student</div>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="full_name" class="form-label">
+                                <i class="fas fa-user me-2"></i>Full Name <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" id="full_name" name="full_name" 
+                                   required placeholder="Enter student's full name">
+                        </div>
+                        
+                        <div class="col-md-12 mb-3">
+                            <label for="email" class="form-label">
+                                <i class="fas fa-envelope me-2"></i>Email Address
+                            </label>
+                            <input type="email" class="form-control" id="email" name="email" 
+                                   placeholder="student@example.com">
+                            <div class="form-text">Optional but recommended for communication</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Photo Upload Section -->
+                    <div class="row mb-4">
+                        <div class="col-md-12">
+                            <h5 class="border-bottom pb-2">
+                                Face Samples ({{ required_photos }} photos required)
+                            </h5>
+                            <p class="text-muted small">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Upload 3-5 clear photos of the student's face from different angles.
+                                Ensure good lighting and no obstructions.
+                            </p>
+                        </div>
+                        
+                        <div class="col-md-12">
+                            <div class="upload-box" onclick="document.getElementById('photos').click()">
+                                <i class="fas fa-cloud-upload-alt mb-3"></i>
+                                <h6>Click to upload</h6>
+                                <p class="text-muted small">JPG, JPEG, PNG</p>
+                            </div>
+                            <input type="file" class="d-none" id="photos" name="photos[]" 
+                                   multiple accept=".jpg,.jpeg,.png" required>
+                        </div>
+                        
+                        <!-- Image Preview Grid -->
+                        <div class="col-md-12 mt-3">
+                            <div class="row" id="previewGrid"></div>
+                        </div>
+                        
+                        <!-- Upload Counter - Permanent (won't auto-close) -->
+                        <div class="col-md-12 mt-2">
+                            <div class="alert alert-info mb-0 alert-permanent" id="uploadCounter">
+                                <i class="fas fa-images me-2"></i>
+                                <span id="fileCount">0</span> of {{ required_photos }} photos uploaded
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Submit Buttons -->
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+                            <i class="fas fa-times me-2"></i>Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary" id="submitBtn" disabled>
+                            <i class="fas fa-save me-2"></i>Register Student
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const REQUIRED_PHOTOS = {{ required_photos|tojson }};
+
+// Attach event listener manually
+document.addEventListener('DOMContentLoaded', function() {
+    const fileInput = document.getElementById('photos');
+    if (fileInput) {
+        fileInput.addEventListener('change', previewImages);
+    }
+});
+
+function previewImages(event) {
+    const input = event.target;
+    const previewGrid = document.getElementById('previewGrid');
+    const fileCount = document.getElementById('fileCount');
+    const submitBtn = document.getElementById('submitBtn');
+    const uploadCounter = document.getElementById('uploadCounter');
+    
+    previewGrid.innerHTML = '';
+    
+    if (input.files) {
+        const count = input.files.length;
+        fileCount.textContent = count;
+        
+        // Enable/disable submit button based on required count
+        if (count >= REQUIRED_PHOTOS) {
+            submitBtn.disabled = false;
+            uploadCounter.className = 'alert alert-success mb-0 alert-permanent';
+        } else {
+            submitBtn.disabled = true;
+            uploadCounter.className = 'alert alert-info mb-0 alert-permanent';
+        }
+        
+        // Create preview for each file
+        Array.from(input.files).forEach((file, index) => {
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                const col = document.createElement('div');
+                col.className = 'col-md-3 col-6 mb-3';
+                
+                col.innerHTML = `
+                    <div class="position-relative">
+                        <img src="${e.target.result}" class="preview-image" alt="Preview ${index+1}">
+                        <span class="position-absolute top-0 start-0 badge bg-primary">${index+1}</span>
+                    </div>
+                `;
+                
+                previewGrid.appendChild(col);
+            };
+            
+            reader.readAsDataURL(file);
+        });
+    }
+}
+
+// Form validation
+document.getElementById('registrationForm').addEventListener('submit', function(e) {
+    const studentId = document.getElementById('student_id').value;
+    const fullName = document.getElementById('full_name').value;
+    const photos = document.getElementById('photos').files;
+    
+    if (!studentId || !fullName) {
+        e.preventDefault();
+        alert('Please fill in all required fields');
+        return;
+    }
+    
+    if (photos.length < REQUIRED_PHOTOS) {
+        e.preventDefault();
+        alert(`Please upload at least ${REQUIRED_PHOTOS} photos`);
+        return;
+    }
+    
+    return confirm('Register this student with the uploaded photos?');
+});
+</script>
+{% endblock %}

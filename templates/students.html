@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+
+{% block title %}Registered Students{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>
+        <i class="fas fa-users me-2"></i>Registered Students
+    </h1>
+    <div>
+        {% if session.is_admin %}
+        <button class="btn btn-danger me-2" onclick="confirmDeleteAll()">
+            <i class="fas fa-trash-alt me-2"></i>Delete All
+        </button>
+        {% endif %}
+        <a href="{{ url_for('register_student') }}" class="btn btn-primary">
+            <i class="fas fa-user-plus me-2"></i>Register New Student
+        </a>
+    </div>
+</div>
+
+<div class="card shadow">
+    <div class="card-header bg-white">
+        <div class="row">
+            <div class="col-md-6">
+                <h5 class="mb-0">All Students</h5>
+            </div>
+            <div class="col-md-6">
+                <input type="text" class="form-control" id="searchInput" placeholder="Search students..."
+                    onkeyup="searchStudents()">
+            </div>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if students %}
+        <div class="table-responsive">
+            <table class="table table-hover" id="studentsTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Student ID</th>
+                        <th>Full Name</th>
+                        <th>Email</th>
+                        <th>Registered Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td><code>{{ student[0] }}</code></td>
+                        <td>{{ student[1] }}</td>
+                        <td>{{ student[2] or 'N/A' }}</td>
+                        <td>{{ student[3] }}</td>
+                        <td>
+                            <button class="btn btn-sm btn-info text-white" onclick="viewStudent('{{ student[0] }}')"
+                                title="View Details">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            <button class="btn btn-sm btn-primary" onclick="takeAttendance('{{ student[0] }}')"
+                                title="Mark Attendance">
+                                <i class="fas fa-camera"></i>
+                            </button>
+                            <button class="btn btn-sm btn-secondary" onclick="viewReports('{{ student[0] }}')"
+                                title="View Reports">
+                                <i class="fas fa-chart-bar"></i>
+                            </button>
+                            <button class="btn btn-sm btn-danger"
+                                onclick="confirmDelete('{{ student[0] }}', '{{ student[1] }}')" title="Delete Student">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Student Count -->
+        <div class="row mt-3">
+            <div class="col-12">
+                <p class="text-muted">
+                    <i class="fas fa-info-circle me-1"></i>
+                    Total <span id="studentCount">{{ students|length }}</span> registered students
+                </p>
+            </div>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-users-slash fa-4x text-muted mb-3"></i>
+            <h5>No Students Registered</h5>
+            <p class="text-muted">Get started by registering your first student.</p>
+            <a href="{{ url_for('register_student') }}" class="btn btn-primary">
+                <i class="fas fa-user-plus me-2"></i>Register Student
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Student Details Modal -->
+<div class="modal fade" id="studentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-user-graduate me-2"></i>Student Details
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="studentDetails">
+                Loading...
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Add this new function for delete confirmation
+    function confirmDelete(studentId, studentName) {
+        if (confirm(`Are you sure you want to delete ${studentName} (${studentId})?\nThis will also delete all attendance records for this student.`)) {
+            // Create a form and submit it
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = `/delete-student/${studentId}`;
+            document.body.appendChild(form);
+            form.submit();
+        }
+    }
+
+    // Delete All Students function (Admin only)
+    function confirmDeleteAll() {
+        if (confirm('⚠️ WARNING: This will delete ALL students and their attendance records!\nThis action cannot be undone.')) {
+            let password = prompt('Type "DELETE" to confirm:');
+            if (password === 'DELETE') {
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '/delete-all-students';
+                document.body.appendChild(form);
+                form.submit();
+            } else {
+                alert('Deletion cancelled');
+            }
+        }
+    }
+
+    function searchStudents() {
+        const input = document.getElementById('searchInput');
+        const filter = input.value.toUpperCase();
+        const table = document.getElementById('studentsTable');
+        const tr = table.getElementsByTagName('tr');
+        let visibleCount = 0;
+
+        for (let i = 1; i < tr.length; i++) {
+            const tdId = tr[i].getElementsByTagName('td')[1];
+            const tdName = tr[i].getElementsByTagName('td')[2];
+            const tdEmail = tr[i].getElementsByTagName('td')[3];
+
+            if (tdId || tdName || tdEmail) {
+                const idValue = tdId.textContent || tdId.innerText;
+                const nameValue = tdName.textContent || tdName.innerText;
+                const emailValue = tdEmail.textContent || tdEmail.innerText;
+
+                if (idValue.toUpperCase().indexOf(filter) > -1 ||
+                    nameValue.toUpperCase().indexOf(filter) > -1 ||
+                    emailValue.toUpperCase().indexOf(filter) > -1) {
+                    tr[i].style.display = '';
+                    visibleCount++;
+                } else {
+                    tr[i].style.display = 'none';
+                }
+            }
+        }
+
+        // Update visible count
+        document.getElementById('studentCount').textContent = visibleCount;
+    }
+
+    function viewStudent(studentId) {
+        const modal = new bootstrap.Modal(document.getElementById('studentModal'));
+        const detailsDiv = document.getElementById('studentDetails');
+
+        // Show loading
+        detailsDiv.innerHTML = '<div class="text-center"><i class="fas fa-spinner fa-spin fa-2x"></i><p>Loading...</p></div>';
+        modal.show();
+
+        // Fetch student details (you'll need to create this endpoint)
+        fetch(`/api/student/${studentId}`)
+            .then(response => response.json())
+            .then(data => {
+                detailsDiv.innerHTML = `
+                <p><strong>Student ID:</strong> ${data.student_id}</p>
+                <p><strong>Name:</strong> ${data.full_name}</p>
+                <p><strong>Email:</strong> ${data.email || 'N/A'}</p>
+                <p><strong>Registered:</strong> ${data.registered_at}</p>
+                <p><strong>Total Attendance:</strong> ${data.attendance_count}</p>
+            `;
+            })
+            .catch(error => {
+                detailsDiv.innerHTML = '<p class="text-danger">Error loading student details</p>';
+            });
+    }
+
+    function takeAttendance(studentId) {
+        // Redirect to take attendance page with student ID pre-filled
+        window.location.href = "{{ url_for('take_attendance') }}?student_id=" + studentId;
+    }
+
+    function viewReports(studentId) {
+        // Redirect to reports page filtered by student
+        window.location.href = "{{ url_for('view_reports') }}?student_id=" + studentId;
+    }
+</script>
+{% endblock %}
